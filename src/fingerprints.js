@@ -27,17 +27,15 @@ function decodeSample(sample) {
   return Buffer.from(text, "base64");
 }
 
-/** The fingerprint features of one scan, or null when the scan is too unclear to use. */
+/** The fingerprint features of one scan, or null when the scan is too unclear or not a readable picture. */
 function extract(sample) {
-  let image;
   try {
-    image = FingerprintImage.decode(decodeSample(sample), { dpi: DPI });
-  } catch (error) {
-    if (error.status) throw error;
-    throw fail(400, "The scan could not be read. Place the finger again.");
+    const image = FingerprintImage.decode(decodeSample(sample), { dpi: DPI });
+    const template = FingerprintTemplate.fromImage(image);
+    return template.inner.minutiae.length >= MIN_MINUTIAE ? template : null;
+  } catch {
+    return null;
   }
-  const template = FingerprintTemplate.fromImage(image);
-  return template.inner.minutiae.length >= MIN_MINUTIAE ? template : null;
 }
 
 const encode = (template) => Buffer.from(template.toByteArray()).toString("base64");
